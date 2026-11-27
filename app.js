@@ -67,6 +67,7 @@ function anchor(id, side, f = .5) {
   return [(x - g.left) / g.width * 1000, (y - g.top) / g.height * 430];
 }
 function drawWires() {
+  if (!graph.offsetWidth) return;
   wires.innerHTML = WIRES.map(([a, b, sa, sb, fa, fb], i) => {
     const [x1, y1] = anchor(a, sa, fa), [x2, y2] = anchor(b, sb, fb);
     const d = (sa === 'b') ? `M${x1},${y1} C${x1},${y1 + 30} ${x2},${y2 - 30} ${x2},${y2}` : `M${x1},${y1} C${x1 + 60},${y1} ${x2 - 60},${y2} ${x2},${y2}`;
@@ -117,6 +118,14 @@ async function runGraph() {
   btn.disabled = false; btn.textContent = '↻ 再运行一次'; running = false;
 }
 $('#g-run').onclick = runGraph;
+const gReal = $('#g-real');
+$$('#g-seg button').forEach(b => b.onclick = () => {
+  const real = b.dataset.v === 'real';
+  $$('#g-seg button').forEach(x => x.classList.toggle('on', x === b));
+  $('.graph-scroll').hidden = real; $('.graph-bar').hidden = real; gReal.hidden = !real;
+  if (real) { gReal.classList.remove('pop'); void gReal.offsetWidth; gReal.classList.add('pop'); } else drawWires();
+});
+gReal.onclick = () => openLb('<img src="ui_comfy.jpg" alt="ComfyUI 里的真实工作流">');
 once(graph, runGraph, 0.5);
 
 /* ---------- 远端显卡 ---------- */

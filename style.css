@@ -479,3 +479,13 @@ body.present.idle #toolbar,body.present.idle #hud{opacity:0;pointer-events:none}
 @keyframes mq{to{transform:translateX(-50%)}}
 .big{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;font-family:var(--kai);font-weight:400;font-size:clamp(26px,4.4vw,46px)}
 @media (max-width:760px){.kicker{font-size:15px}.seal{width:30px;height:30px;font-size:19px}}
+
+/* 视频：动画演示 / 真实界面 切换 */
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--card);border:1px solid var(--line);margin-bottom:14px}
+.seg button{padding:5px 18px;border-radius:999px;color:var(--muted);font-size:14px;font-weight:600;transition:.25s}
+.seg button.on{background:linear-gradient(135deg,#e5482d,#f08a3c);color:#fff;box-shadow:0 4px 16px rgba(229,72,45,.45)}
+.graph-scroll[hidden],.graph-bar[hidden],.real[hidden]{display:none}
+.real{position:relative;overflow:hidden;cursor:zoom-in;background:#0a0c11}
+.real img{width:100%}
+.real.pop{animation:realin .7s cubic-bezier(.2,.9,.2,1) both}
+@keyframes realin{from{opacity:0;transform:scale(.94) rotateX(8deg);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
