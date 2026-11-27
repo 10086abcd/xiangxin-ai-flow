@@ -368,8 +368,7 @@ toc.onclick = e => { if (e.target === toc || e.target.id === 'toc-x' || e.target
 
 /* ---------- 按钮收起、空闲自动隐藏 ---------- */
 const bar = $('#toolbar');
-const setMin = on => { bar.classList.toggle('min', on); store.set('barmin', on ? '1' : '0'); };
-if (store.get('barmin') === '1') bar.classList.add('min');
+const setMin = on => { bar.classList.toggle('min', on); };
 $('#btn-hide').onclick = () => setMin(!bar.classList.contains('min'));
 let idleT = 0;
 const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (present) document.body.classList.add('idle'); }, 2500); };
