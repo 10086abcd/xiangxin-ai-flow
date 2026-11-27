@@ -43,7 +43,7 @@ function setStep(i) {
   $$('.st').forEach((b, k) => { b.classList.toggle('on', k === jr); b.classList.toggle('done', k < jr); });
   $('#track-fill').style.width = (jr / (JR.length - 1) * 100) + '%';
   $$('.jr-pane').forEach(p => p.classList.toggle('on', +p.dataset.i === jr));
-  const d = JR[jr]; $('#jr-h').textContent = d.h; $('#jr-p').textContent = d.p; $('#jr-tool').textContent = d.tool; $('#jr-tip').textContent = d.tip;
+  const d = JR[jr]; $('#jr-h').textContent = d.h; $('#jr-p').textContent = d.p; $('#jr-tool').textContent = d.tool;
   clearInterval(typeTimer);
   if (jr === 0) { let n = 0; const el = $('#idea-text'); el.textContent = ''; typeTimer = setInterval(() => { el.textContent = IDEA.slice(0, ++n); if (n >= IDEA.length) clearInterval(typeTimer); }, 110); }
   const v = $('.jr-pane[data-i="3"] video'); if (jr === 3) { v.currentTime = 0; play(v); } else v.pause();
@@ -56,23 +56,6 @@ $$('.st').forEach(b => b.onclick = () => setStep(+b.dataset.i));
 $('#jr-prev').onclick = () => setStep(jr - 1);
 $('#jr-next').onclick = () => setStep(jr + 1);
 $('#jr-play').onclick = e => { jrPlaying = !jrPlaying; e.currentTarget.textContent = jrPlaying ? '❚❚ 暂停' : '▶ 自动播放'; schedule(); };
-
-/* ---------- 版本迭代 ---------- */
-const IT = [
-  { ask: '第一版', fix: '第一版：楼和夜景氛围对了。但门口灯光偏红，旁边还立着一块空白灯箱。' },
-  { ask: '意见：“光线太红了”', fix: '第二版：只把灯光调成暖白，其他一律不动。' },
-  { ask: '意见：“去掉旁边的空白柱子”', fix: '第三版：去掉灯箱，顺手提高了清晰度。定稿。' }
-];
-const itA = $('#it-a'), itB = $('#it-b');
-function setIt(i) {
-  $$('#it-steps button').forEach((b, k) => b.classList.toggle('on', k === i));
-  $('#it-ask').textContent = IT[i].ask; $('#it-fix').textContent = IT[i].fix;
-  const src = `it_${i + 1}.jpg`;
-  itB.src = src; itB.classList.add('show');
-  setTimeout(() => { itA.src = src; itB.classList.remove('show'); }, 620);
-}
-IT.forEach((d, i) => { const b = document.createElement('button'); b.textContent = `第 ${i + 1} 版`; b.onclick = () => setIt(i); $('#it-steps').appendChild(b); });
-setIt(0);
 
 /* ---------- ComfyUI 节点图 ---------- */
 const graph = $('#graph'), wires = $('#wires');
@@ -185,7 +168,6 @@ setInterval(() => MS.forEach(m => {
 }), 60);
 MS.forEach(paint);
 once(farm, () => $('#f-add').click(), 0.5);
-once($('#bars'), () => $$('.bars i').forEach(i => i.style.width = i.dataset.w + '%'));
 
 /* ---------- AI 工坊演示 ---------- */
 const MODES = [
@@ -235,11 +217,6 @@ once(app, demo, 0.45);
 
 /* ---------- 翻车对比、翻牌 ---------- */
 $('#vs-play').onclick = () => $$('.vs video').forEach(v => { v.currentTime = 0; play(v); });
-[
-  ['提示词写“不要某某”，某某反而出现了', '模型不认“不要”。只写想要的，没出现的东西一个字都别提。'],
-  ['跳起、转身这种大动作，一动人就变形', '按慢动作生成 5 秒，后期再加速到需要的时长。'],
-  ['视频结尾画面突然硬转一下', '尾帧和过程对不上。让尾帧的方向、摆放和过程保持一致。']
-].forEach(([q, a]) => { const b = document.createElement('button'); b.className = 'flip'; b.innerHTML = `<div class="flip-in"><div class="f"><small>翻车</small><b>${q}</b></div><div class="b"><small>改法</small><span>${a}</span></div></div>`; b.onclick = () => b.classList.toggle('on'); $('#flips').appendChild(b); });
 
 /* ---------- 作品 ---------- */
 const GAL = [
@@ -280,4 +257,102 @@ addEventListener('keydown', e => {
   if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) go(1);
   if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) go(-1);
 });
+
+/* ---------- 图片：积木生图 ---------- */
+const PRE = [
+  ['水墨 · 战场', '水墨写意，大片留白', '铁骑在雪原上奔袭，红黑战旗', '超宽画幅，大远景', 'k_tieqi.jpg'],
+  ['水墨 · 特写', '水墨淡彩，细腻线条', '一只眼睛，瞳孔里映着洪水', '超近特写', 'k_eye.jpg'],
+  ['水墨 · 长卷', '水墨长卷，苍茫厚重', '洪水、长堤，远处是现代城市', '3 比 1 横幅', 'k_scroll.jpg'],
+  ['写实 · 航拍', '写实摄影，清晨的光', '海边的能源基地：风机、光伏、电厂', '高空俯瞰，大景别', 'k_energy.jpg']
+];
+const frame = $('#frame'), tImg = $('#t2i-img');
+let genId = 0;
+async function gen(i) {
+  const id = ++genId, p = PRE[i];
+  $$('#presets button').forEach((b, k) => b.classList.toggle('on', k === i));
+  frame.classList.remove('show', 'busy'); $('#t2i-chip').textContent = '读提示词…';
+  const blks = $$('.blk');
+  blks.forEach(b => b.classList.remove('in'));
+  await sleep(60);
+  for (let k = 0; k < 3; k++) { if (id !== genId) return; $('span', blks[k]).textContent = p[k + 1]; blks[k].classList.add('in'); await sleep(380); }
+  if (id !== genId) return;
+  frame.classList.add('busy'); $('#t2i-chip').textContent = '生成中…';
+  await new Promise(r => { tImg.onload = r; tImg.onerror = r; tImg.src = p[4]; if (tImg.complete) r(); });
+  await sleep(700); if (id !== genId) return;
+  frame.classList.remove('busy'); void frame.offsetWidth; frame.classList.add('show'); $('#t2i-chip').textContent = '生成完成';
+}
+PRE.forEach((p, i) => { const b = document.createElement('button'); b.textContent = p[0]; b.onclick = () => gen(i); $('#presets').appendChild(b); });
+once(frame, () => gen(0), 0.4);
+
+/* ---------- 图片：改图对比滑块 ---------- */
+const cmp = $('#cmp'), cmpTop = $('#cmp-top'), cmpBar = $('#cmp-bar');
+function setCmp(x) { x = Math.max(4, Math.min(96, x)); cmpTop.style.clipPath = `inset(0 ${100 - x}% 0 0)`; cmpBar.style.left = x + '%'; }
+let dragging = false, cmpTouched = false;
+const cmpMove = e => { const r = cmp.getBoundingClientRect(); setCmp((e.clientX - r.left) / r.width * 100); };
+cmp.addEventListener('pointerdown', e => { dragging = true; cmpTouched = true; cmp.setPointerCapture(e.pointerId); cmpMove(e); });
+cmp.addEventListener('pointermove', e => { if (dragging) cmpMove(e); });
+cmp.addEventListener('pointerup', () => { dragging = false; });
+setCmp(96);
+once(cmp, () => { const t0 = performance.now(); (function f(t) { if (cmpTouched) return; const k = Math.min(1, (t - t0) / 2400); setCmp(96 - 46 * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); }, 0.6);
+
+/* ---------- AI 智能体 ---------- */
+const AG = [
+  ['📖', '读规矩', '先读人写好的做事规矩', '', '读规矩：出图用什么、视频多大、怎么检查，先看一遍。', 17, 30],
+  ['🎨', '出图', '开浏览器，让模型画关键帧', 'k_tieqi.jpg', '出图：打开浏览器，把提示词交给出图模型，下载关键帧。', 50, 13],
+  ['🖥️', '派任务', '把视频排进远端显卡', 'v_huidao.jpg', '派任务：6 条视频一次排进远端显卡的队列。', 83, 30],
+  ['🔍', '自检', '每秒抽一帧，自己先查', 'sheet_tieqi.jpg', '自检：每秒抽一帧，看有没有跳变、变脸。不合格的自己重跑。', 83, 70],
+  ['🌐', '做网页', '做成能直接播放的预览页', 'k_scroll.jpg', '做网页：把结果排成预览页，写清每条用在哪。', 50, 87],
+  ['👤', '人拍板', '人看完说行，才算数', '', '交给人：你看一眼，说“可以”。', 17, 70]
+];
+const ring = $('#ag-ring'), agLines = $('#ag-lines'), orb = $('#orb');
+agLines.innerHTML = AG.map((n, i) => `<path d="M50,50 L${n[5]},${n[6]}"/><path class="pulse" data-p="${i}" pathLength="100" d="M50,50 L${n[5]},${n[6]}"/>`).join('');
+const agNodes = AG.map(n => {
+  const d = document.createElement('div'); d.className = 'ag-node'; d.style.left = n[5] + '%'; d.style.top = n[6] + '%';
+  d.innerHTML = `<em>${n[0]}</em><b>${n[1]}</b><small>${n[2]}</small>` + (n[3] ? `<div class="ag-res" style="background-image:url(${n[3]})"></div>` : '') + '<u>✓</u>';
+  ring.appendChild(d); return d;
+});
+let agId = 0;
+async function typeInto(el, text, id, ms) { el.textContent = ''; for (let i = 1; i <= text.length; i++) { if (id !== agId) throw 0; el.textContent = text.slice(0, i); await sleep(ms); } }
+async function agent() {
+  const id = ++agId, log = $('#ag-log');
+  const step = async ms => { await sleep(ms); if (id !== agId) throw 0; };
+  try {
+    agNodes.forEach(n => n.classList.remove('run', 'done')); $$('.pulse', agLines).forEach(p => p.classList.remove('go')); orb.classList.remove('think', 'ok'); log.textContent = '';
+    await typeInto($('#ag-say'), '把这 6 个镜头做出来，做成预览网页给我看。', id, 60);
+    await step(500);
+    for (let i = 0; i < AG.length; i++) {
+      orb.classList.add('think');
+      const p = $(`[data-p="${i}"]`, agLines); p.classList.remove('go'); void p.getBoundingClientRect(); p.classList.add('go');
+      typeInto(log, AG[i][4], id, 28).catch(() => {});
+      await step(750); agNodes[i].classList.add('run');
+      await step(i === 5 ? 1500 : 1300); agNodes[i].classList.remove('run'); agNodes[i].classList.add('done');
+      await step(350);
+    }
+    orb.classList.remove('think'); orb.classList.add('ok');
+    await typeInto(log, '完成。你只说了一句话，拍了一次板。', id, 40);
+  } catch (e) {}
+}
+$('#ag-replay').onclick = agent;
+once(ring, agent, 0.45);
+
+/* ---------- 粒子背景、卡片光效 ---------- */
+(() => {
+  const c = $('#fx'), g = c.getContext('2d');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let W, H, ps = [], mx = -999, my = -999;
+  const fit = () => { W = c.width = innerWidth; H = c.height = innerHeight; const n = Math.min(70, Math.round(W * H / 22000)); ps = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35 })); };
+  fit(); addEventListener('resize', fit);
+  addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; const card = e.target.closest && e.target.closest('.card'); if (card) { const r = card.getBoundingClientRect(); card.style.setProperty('--mx', (e.clientX - r.left) + 'px'); card.style.setProperty('--my', (e.clientY - r.top) + 'px'); } }, { passive: true });
+  (function tick() {
+    requestAnimationFrame(tick); if (document.hidden) return;
+    g.clearRect(0, 0, W, H);
+    const col = root.dataset.theme === 'light' ? '90,80,220' : '120,190,255';
+    for (const p of ps) { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; }
+    for (let i = 0; i < ps.length; i++) {
+      const a = ps[i]; g.fillStyle = `rgba(${col},.55)`; g.beginPath(); g.arc(a.x, a.y, 1.4, 0, 6.3); g.fill();
+      for (let j = i + 1; j < ps.length; j++) { const b = ps[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 130) { g.strokeStyle = `rgba(${col},${(1 - d / 130) * .22})`; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } }
+      const dm = Math.hypot(a.x - mx, a.y - my); if (dm < 170) { g.strokeStyle = `rgba(${col},${(1 - dm / 170) * .5})`; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(mx, my); g.stroke(); }
+    }
+  })();
+})();
 })();

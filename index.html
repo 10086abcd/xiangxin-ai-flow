@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<canvas id="fx"></canvas>
 <div id="progress"></div>
 <nav id="dots" aria-label="章节导航"></nav>
 <div id="toolbar">
@@ -23,7 +24,7 @@
   <div class="hero-in">
     <p class="kicker">AI 视频制作 · 全流程讲解</p>
     <h1><span>AI 视频</span><span>是怎么做出来的</span></h1>
-    <p class="hero-sub">从一句话，到一个能放进成片的镜头。<br>用真实项目带你走一遍，每一步都能点、能玩。</p>
+    <p class="hero-sub">图片 · 视频 · 算力 · 智能体<br>不讲大道理，直接演示给你看。</p>
     <div class="stats">
       <div><b data-count="12">0</b><span>种生成模式</span></div>
       <div><b data-count="4">0</b><span>步采样出一条视频</span></div>
@@ -37,9 +38,9 @@
 <!-- 总流程 -->
 <section id="journey" data-title="总流程">
   <div class="wrap">
-    <p class="kicker">第 1 站 · 总流程</p>
+    <p class="kicker">总流程</p>
     <h2>一个镜头的旅程</h2>
-    <p class="lead">每个 AI 镜头都走这 6 步。点任意一步，或者让它自己播。</p>
+    <p class="lead">每个 AI 镜头都走这 6 步。</p>
     <div class="track" id="track">
       <div class="track-line"><i id="track-fill"></i></div>
       <button class="st" data-i="0"><em>1</em>想法</button>
@@ -75,7 +76,6 @@
         <h3 id="jr-h"></h3>
         <p id="jr-p"></p>
         <div class="jr-tool"><span>用什么</span><b id="jr-tool"></b></div>
-        <div class="jr-tip"><span>记住</span><b id="jr-tip"></b></div>
         <div class="jr-ctl">
           <button class="btn ghost" id="jr-prev">←</button>
           <button class="btn primary" id="jr-play">❚❚ 暂停</button>
@@ -86,30 +86,39 @@
   </div>
 </section>
 
-<!-- 关键帧 -->
-<section id="keyframe" data-title="关键帧出图">
+<!-- 图片 -->
+<section id="image" data-title="图片">
   <div class="wrap">
-    <p class="kicker">第 2 站 · 关键帧</p>
-    <h2>先把画面定住，再让它动</h2>
-    <p class="lead">先出一张满意的图当“第一帧”，视频从它开始动。一张图通常要改几版，每版只解决一个问题。</p>
-
-    <div class="card iter">
-      <div class="iter-img"><img id="it-a" src="it_1.jpg" alt="版本迭代"><img id="it-b" src="it_1.jpg" alt="" aria-hidden="true"></div>
-      <div class="iter-side">
-        <div class="iter-steps" id="it-steps"></div>
-        <div class="iter-note"><span id="it-ask"></span><p id="it-fix"></p></div>
+    <p class="kicker">图片</p>
+    <h2>一句话，变成一张图</h2>
+    <p class="lead">提示词像三块积木：风格、画面、构图。换一组，图就变。</p>
+    <div class="t2i card">
+      <div class="t2i-l">
+        <div class="presets" id="presets"></div>
+        <div class="blocks" id="blocks">
+          <div class="blk b1"><small>风格</small><span></span></div>
+          <div class="blk b2"><small>画面</small><span></span></div>
+          <div class="blk b3"><small>构图</small><span></span></div>
+        </div>
       </div>
+      <div class="t2i-r"><div class="frame" id="frame"><img id="t2i-img" alt="生成结果"><i class="scan"></i><span class="chip" id="t2i-chip">等待生成</span></div></div>
     </div>
-    
+    <h3 class="sub">再用一句话改图</h3>
+    <div class="cmp card" id="cmp">
+      <img src="it_3.jpg" alt="改图后"><img class="cmp-top" id="cmp-top" src="it_1.jpg" alt="改图前">
+      <div class="cmp-bar" id="cmp-bar"><i>⇆</i></div>
+      <span class="chip cl">改图前</span><span class="chip cr">改图后</span>
+      <div class="cmp-say">“灯光别太红，去掉旁边的灯箱”</div>
+    </div>
   </div>
 </section>
 
 <!-- ComfyUI -->
 <section id="comfy" data-title="ComfyUI 工作流">
   <div class="wrap">
-    <p class="kicker">第 3 站 · 图生视频</p>
-    <h2>ComfyUI：把模型像积木一样连起来</h2>
-    <p class="lead">每个方块是一个“节点”，线是数据的流向。点 <b>运行</b>，看一张图怎么一步步变成视频。</p>
+    <p class="kicker">视频</p>
+    <h2>一张图，怎么变成视频</h2>
+    <p class="lead">在 ComfyUI 里，方块是节点，线是数据。点 <b>运行</b>。</p>
     <div class="graph-scroll">
       <div class="graph" id="graph">
         <svg id="wires" viewBox="0 0 1000 430" preserveAspectRatio="none"></svg>
@@ -126,16 +135,15 @@
       <button class="btn primary" id="g-run">▶ 运行</button>
       <span id="g-status">准备就绪</span>
     </div>
-    <div class="pills"><span><b>噪点 → 画面</b>模型从一团噪点一步步“擦”出视频</span><span><b>4 步加速</b>原本 20 步，加个小插件压到 4 步</span><span><b>首帧定画面</b>提示词只写怎么动、镜头怎么走</span></div>
   </div>
 </section>
 
 <!-- 远端部署 -->
 <section id="remote" data-title="远端显卡">
   <div class="wrap">
-    <p class="kicker">第 4 站 · 算力</p>
+    <p class="kicker">算力</p>
     <h2>笔记本带不动？把活派给远处的显卡</h2>
-    <p class="lead">生成视频很吃显卡。办法是：在几台有好显卡的电脑上装好 ComfyUI，用加密隧道连起来，任务排队分给它们。<b>自己点点看。</b></p>
+    <p class="lead">把任务派给几台远处的显卡，排队、调度、掉线改派。<b>自己点点看。</b></p>
     <div class="farm card" id="farm">
       <div class="lap">
         <div class="lap-screen"><span>我的笔记本</span><b>显存 6GB</b><div class="meter"><i></i></div><small>自己跑：带不动</small></div>
@@ -152,25 +160,15 @@
       <span id="f-log">点“批量提交”，看任务怎么自己找空闲的机器。</span>
     </div>
 
-    <div class="pills"><span><b>批量排队</b>任务一次全交上去</span><span><b>掉线改派</b>一台断了，活自动换机器</span><span><b>不抢别人的</b>不打断正在跑的任务</span></div>
-    <div class="card barcard">
-      <b>实测：视频越长，耗时涨得越快</b>
-      <div class="bars" id="bars">
-        <div><span>5 秒</span><i data-w="15"></i><b>4 分钟</b></div>
-        <div><span>10 秒</span><i data-w="46"></i><b>12 分钟</b></div>
-        <div><span>15 秒</span><i data-w="100"></i><b>26 分钟</b></div>
-      </div>
-      <p class="fine">一张 16G 显卡、720p。所以镜头尽量按 5 秒一条来生成。</p>
-    </div>
   </div>
 </section>
 
 <!-- AI 工坊 -->
 <section id="studio" data-title="AI 生成工坊">
   <div class="wrap">
-    <p class="kicker">第 5 站 · 工具化</p>
+    <p class="kicker">工具</p>
     <h2>AI 生成工坊：不会连节点，也能用</h2>
-    <p class="lead">把常用的工作流包成一个网页。同事打开网页，选模式、放图、写一句话，点生成就行。下面是自动演示。</p>
+    <p class="lead">把工作流包成网页：选模式、放图、写一句话，点生成。</p>
     <div class="farm-bar capbar"><button class="btn primary" id="app-replay">↻ 重播演示</button><span id="app-cap">演示：首帧生视频</span></div>
     <div class="app" id="app">
       <div class="app-top"><b>AI 生成工坊</b><span class="on">创作</span><span>我的作品</span><span>作品广场</span><span>机器文件</span><span>机器状态</span></div>
@@ -197,33 +195,48 @@
       <div class="cursor" id="cursor"></div>
     </div>
 
-    <div class="pills"><span><b>自动选机器</b>交给最早能出结果的那台</span><span><b>接力续拍</b>取最后一帧当下一条的首帧</span><span><b>12 种模式</b>出图、生视频、放大、配音</span></div>
+  </div>
+</section>
+
+<!-- 智能体 -->
+<section id="agent" data-title="AI 智能体">
+  <div class="wrap">
+    <p class="kicker">AI 智能体</p>
+    <h2>说一句话，AI 自己把活干完</h2>
+    <p class="lead">智能体不只会聊天：它会读规矩、开浏览器、派任务、自己检查，最后交给人拍板。</p>
+    <div class="agent card" id="agent-stage">
+      <div class="ag-say"><span>你</span><p id="ag-say"></p></div>
+      <div class="ag-ring" id="ag-ring">
+        <svg id="ag-lines" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <div class="orb" id="orb"><i></i><i></i><b>AI</b></div>
+      </div>
+      <div class="ag-log" id="ag-log"></div>
+    </div>
+    <div class="farm-bar"><button class="btn primary" id="ag-replay">↻ 再看一遍</button><span>你正在看的这个网页，也是智能体做出来的。</span></div>
   </div>
 </section>
 
 <!-- 检查 -->
 <section id="check" data-title="检查与翻车">
   <div class="wrap">
-    <p class="kicker">第 6 站 · 把关</p>
+    <p class="kicker">把关</p>
     <h2>AI 会翻车，所以每条都要查</h2>
-    <p class="lead">每条视频都每秒抽一帧检查。下面是一次真实翻车和修好的版本。</p>
+    <p class="lead">同一个镜头：左边翻车，右边修好。</p>
     <div class="two vs">
       <figure class="card"><video src="bad_huidao.mp4" poster="bad_huidao.jpg" muted loop playsinline controls preload="none"></video><figcaption><span class="bad">翻车版</span> 4 步加速：人物一动就发糊</figcaption></figure>
       <figure class="card"><video src="v_huidao.mp4" poster="v_huidao.jpg" muted loop playsinline controls preload="none"></video><figcaption><span class="good">修好了</span> 改成 20 步完整采样：动作清楚</figcaption></figure>
     </div>
     <p class="fine center"><button class="btn ghost" id="vs-play">▶ 两条一起播</button>　加速不是万能的：动作复杂、人多的镜头，宁可慢一点。</p>
 
-    <h3 class="sub">三个最常见的坑（点卡片翻面）</h3>
-    <div class="flips" id="flips"></div>
   </div>
 </section>
 
 <!-- 案例 -->
 <section id="cases" data-title="作品">
   <div class="wrap">
-    <p class="kicker">第 7 站 · 成果</p>
+    <p class="kicker">作品</p>
     <h2>最后长什么样</h2>
-    <p class="lead">同一套流程做出来的镜头：序幕是水墨风，现代部分是写实。视频鼠标放上去就播，点开看大图。</p>
+    <p class="lead">鼠标放上去就播，点开看大图。</p>
     <div class="filters" id="filters"><button class="on" data-f="all">全部</button><button data-f="ink">水墨</button><button data-f="real">写实</button><button data-f="img">关键帧</button><button data-f="vid">视频</button></div>
     <div class="gal" id="gal"></div>
   </div>
