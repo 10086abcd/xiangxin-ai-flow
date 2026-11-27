@@ -29,12 +29,12 @@ $$('[data-count]').forEach(b => { const n = +b.dataset.count, t0 = performance.n
 
 /* ---------- 总流程 ---------- */
 const JR = [
-  { h: '想法：先用一句话说清楚', p: '这个镜头要拍什么、什么风格。说不清楚，后面每一步都会跑偏。', tool: '脚本、参考片', tip: '一句话只讲一个画面。' },
-  { h: '分镜：拆成一个个镜头', p: '把想法拆成镜头，写清景别、运镜、时长，并决定哪些实拍、哪些用 AI。', tool: '分镜表', tip: 'AI 镜头清单定下来，就先全部排队生成。' },
-  { h: '关键帧：先出一张图', p: '用出图模型生成镜头的第一帧。画面、构图、风格都在这张图上定好。', tool: 'GPT-Image / Qwen-Image', tip: '图不满意就别往下走，视频只会更差。' },
-  { h: '生视频：让图动起来', p: '把关键帧交给视频模型，提示词只写“怎么动、镜头怎么走”。', tool: 'ComfyUI + MiniMax H3 / 可灵 / Seedance', tip: '一条 5 秒，动作越简单越稳。' },
-  { h: '检查：每秒抽一帧看', p: '看动作连不连贯，人物有没有变脸，有没有闪烁、跳变。', tool: '抽帧拼图 + 帧差', tip: '不合格只改一处，重跑一版。' },
-  { h: '成片：剪进时间线', p: '合格的镜头放进剪辑软件，调速度、接转场，配上声音和字幕。', tool: 'Premiere Pro', tip: 'AI 只是素材，片子是剪出来的。' }
+  { h: '想法', p: '先用一句话说清要拍什么。' },
+  { h: '分镜', p: '拆成镜头：景别、运镜、时长。' },
+  { h: '关键帧', p: '先出一张图，把画面定住。' },
+  { h: '生视频', p: '让这张图动起来。' },
+  { h: '检查', p: '每秒抽一帧，逐帧看。' },
+  { h: '成片', p: '剪进时间线，配声音和字幕。' }
 ];
 let jr = -1, jrPlaying = true, jrTimer = 0, typeTimer = 0;
 const IDEA = '金兵铁骑踏雪南下，水墨风。';
@@ -43,7 +43,7 @@ function setStep(i) {
   $$('.st').forEach((b, k) => { b.classList.toggle('on', k === jr); b.classList.toggle('done', k < jr); });
   $('#track-fill').style.width = (jr / (JR.length - 1) * 100) + '%';
   $$('.jr-pane').forEach(p => p.classList.toggle('on', +p.dataset.i === jr));
-  const d = JR[jr]; $('#jr-h').textContent = d.h; $('#jr-p').textContent = d.p; $('#jr-tool').textContent = d.tool;
+  const d = JR[jr]; $('#jr-h').textContent = d.h; $('#jr-p').textContent = d.p;
   clearInterval(typeTimer);
   if (jr === 0) { let n = 0; const el = $('#idea-text'); el.textContent = ''; typeTimer = setInterval(() => { el.textContent = IDEA.slice(0, ++n); if (n >= IDEA.length) clearInterval(typeTimer); }, 110); }
   const v = $('.jr-pane[data-i="3"] video'); if (jr === 3) { v.currentTime = 0; play(v); } else v.pause();
@@ -218,21 +218,22 @@ once(app, demo, 0.45);
 /* ---------- 翻车对比、翻牌 ---------- */
 $('#vs-play').onclick = () => $$('.vs video').forEach(v => { v.currentTime = 0; play(v); });
 
-/* ---------- 作品 ---------- */
+/* ---------- 作品：跑马灯 ---------- */
 const GAL = [
-  ['k_scroll.jpg', '开场长图', 'ink img'], ['v_tieqi', '铁骑压境', 'ink vid'], ['v_huidao', '挥刀攻城', 'ink vid'],
-  ['v_eye', '灾民到龙女眼睛', 'ink vid'], ['k_eye.jpg', '龙女眼睛特写', 'ink img'], ['v_dragon', '龙女吐息', 'ink vid'],
-  ['v_exam', '现代考场', 'real vid'], ['v_energy', '能源基地', 'real vid'], ['k_energy.jpg', '能源基地 · 关键帧', 'real img']
+  ['k_scroll.jpg', '开场长图'], ['v_tieqi', '铁骑压境'], ['v_huidao', '挥刀攻城'], ['v_eye', '灾民到龙女眼睛'], ['k_eye.jpg', '龙女眼睛特写'],
+  ['v_dragon', '龙女吐息'], ['v_exam', '现代考场'], ['v_energy', '能源基地'], ['k_energy.jpg', '能源基地 · 关键帧']
 ];
-const gal = $('#gal');
-GAL.forEach(([f, n, t]) => {
-  const d = document.createElement('div'); d.className = 'g-item'; d.dataset.t = t; const vid = t.includes('vid');
-  d.innerHTML = (vid ? `<video src="${f}.mp4" poster="${f}.jpg" muted loop playsinline preload="none"></video><em>视频</em>` : `<img src="${f}" loading="lazy" alt="${n}">`) + `<span>${n}</span>`;
-  if (vid) { const v = $('video', d); d.onmouseenter = () => play(v); d.onmouseleave = () => v.pause(); }
-  d.onclick = () => openLb(vid ? `<video src="${f}.mp4" controls autoplay loop playsinline></video>` : `<img src="${f}" alt="${n}">`);
-  gal.appendChild(d);
+const mq = $('#mq');
+[GAL.slice(0, 5), GAL.slice(5)].forEach((row, ri) => {
+  const r = document.createElement('div'); r.className = 'mq-row' + (ri ? ' rev' : '');
+  [...row, ...row, ...row, ...row].forEach(([f, n]) => {
+    const vid = !f.endsWith('.jpg'), d = document.createElement('div'); d.className = 'g-item';
+    d.innerHTML = `<img src="${vid ? f + '.jpg' : f}" loading="lazy" alt="${n}">` + (vid ? '<em>▶ 视频</em>' : '') + `<span>${n}</span>`;
+    d.onclick = () => openLb(vid ? `<video src="${f}.mp4" controls autoplay loop playsinline></video>` : `<img src="${f}" alt="${n}">`);
+    r.appendChild(d);
+  });
+  mq.appendChild(r);
 });
-$$('#filters button').forEach(b => b.onclick = () => { $$('#filters button').forEach(x => x.classList.toggle('on', x === b)); const f = b.dataset.f; $$('.g-item').forEach(g => g.classList.toggle('hide', f !== 'all' && !g.dataset.t.includes(f))); });
 
 /* ---------- 大图 ---------- */
 const lb = $('#lightbox');
@@ -244,7 +245,7 @@ lb.onclick = e => { if (e.target === lb || e.target.id === 'lb-x') closeLb(); };
 let present = false;
 function hud() { if (present) $('#hud-text').textContent = `${cur + 1} / ${sections.length} · ${sections[cur].dataset.title}`; }
 function setPresent(on) {
-  present = on; document.body.classList.toggle('present', on); $('#hud').hidden = !on; $('#btn-present').textContent = on ? '✕ 退出讲解' : '▶ 讲解模式'; hud();
+  present = on; document.body.classList.toggle('present', on); $('#hud').hidden = !on; $('#btn-present').textContent = on ? '✕' : '▶'; hud();
   if (on) { const r = document.documentElement.requestFullscreen; if (r) r.call(document.documentElement).catch(() => {}); } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   setTimeout(() => sections[cur].scrollIntoView(), 80);
 }
@@ -335,23 +336,56 @@ async function agent() {
 $('#ag-replay').onclick = agent;
 once(ring, agent, 0.45);
 
-/* ---------- 粒子背景、卡片光效 ---------- */
+/* ---------- 印章序号 ---------- */
+const NUM = '壹贰叁肆伍陆柒捌玖';
+const chapters = sections.filter(s => s.id !== 'hero' && s.id !== 'end');
+chapters.forEach((s, i) => { const k = $('.kicker', s), w = $('.wrap', s); if (w) w.dataset.n = NUM[i]; if (k) k.insertAdjacentHTML('afterbegin', `<span class="seal">${NUM[i]}</span>`); });
+
+/* ---------- 目录 ---------- */
+const toc = $('#toc'), tocList = $('#toc-list');
+chapters.forEach((s, i) => { const li = document.createElement('li'); li.innerHTML = `<a href="#${s.id}" style="animation-delay:${i * 60}ms"><span class="seal">${NUM[i]}</span>${s.dataset.title}</a>`; tocList.appendChild(li); });
+function setToc(on) { toc.hidden = !on; if (on) $$('a', tocList).forEach((a, i) => { a.classList.toggle('on', chapters[i] === sections[cur]); a.style.animationName = 'none'; void a.offsetWidth; a.style.animationName = ''; }); }
+$('#btn-toc').onclick = () => setToc(toc.hidden);
+const heroToc = $('#hero-toc'); if (heroToc) heroToc.onclick = () => setToc(true);
+toc.onclick = e => { if (e.target === toc || e.target.id === 'toc-x' || e.target.closest('a')) setToc(false); };
+
+/* ---------- 按钮收起、空闲自动隐藏 ---------- */
+const bar = $('#toolbar');
+const setMin = on => { bar.classList.toggle('min', on); store.set('barmin', on ? '1' : '0'); };
+if (store.get('barmin') === '1') bar.classList.add('min');
+$('#btn-hide').onclick = () => setMin(!bar.classList.contains('min'));
+let idleT = 0;
+const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (present) document.body.classList.add('idle'); }, 2500); };
+addEventListener('pointermove', wake, { passive: true }); addEventListener('keydown', wake);
+addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === 'm' || e.key === 'M') setToc(toc.hidden);
+  if (e.key === 'h' || e.key === 'H') setMin(!bar.classList.contains('min'));
+  if (e.key === 'Escape' && !toc.hidden) setToc(false);
+});
+
+/* ---------- 封面视差 ---------- */
+const heroBg = $('.hero-bg');
+addEventListener('scroll', () => { const y = scrollY; if (y < innerHeight) heroBg.style.transform = `translateY(${y * .3}px) scale(${1 + y / 2600})`; }, { passive: true });
+
+/* ---------- 飘雪背景、鼠标光晕、卡片光效 ---------- */
 (() => {
-  const c = $('#fx'), g = c.getContext('2d');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let W, H, ps = [], mx = -999, my = -999;
-  const fit = () => { W = c.width = innerWidth; H = c.height = innerHeight; const n = Math.min(70, Math.round(W * H / 22000)); ps = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35 })); };
+  const c = $('#fx'), g = c.getContext('2d'), glow = $('#glow');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { glow.remove(); return; }
+  let W, H, ps = [], mx = innerWidth / 2, my = innerHeight / 2, gx = mx, gy = my;
+  const mk = () => ({ x: Math.random() * W, y: Math.random() * H, r: .6 + Math.random() * 2.2, v: .25 + Math.random() * .8, a: .15 + Math.random() * .5, w: Math.random() * 6.3 });
+  const fit = () => { W = c.width = innerWidth; H = c.height = innerHeight; ps = Array.from({ length: Math.min(110, Math.round(W * H / 14000)) }, mk); };
   fit(); addEventListener('resize', fit);
   addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; const card = e.target.closest && e.target.closest('.card'); if (card) { const r = card.getBoundingClientRect(); card.style.setProperty('--mx', (e.clientX - r.left) + 'px'); card.style.setProperty('--my', (e.clientY - r.top) + 'px'); } }, { passive: true });
   (function tick() {
     requestAnimationFrame(tick); if (document.hidden) return;
+    gx += (mx - gx) * .12; gy += (my - gy) * .12; glow.style.transform = `translate(${gx}px,${gy}px)`;
     g.clearRect(0, 0, W, H);
-    const col = root.dataset.theme === 'light' ? '90,80,220' : '120,190,255';
-    for (const p of ps) { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; }
-    for (let i = 0; i < ps.length; i++) {
-      const a = ps[i]; g.fillStyle = `rgba(${col},.55)`; g.beginPath(); g.arc(a.x, a.y, 1.4, 0, 6.3); g.fill();
-      for (let j = i + 1; j < ps.length; j++) { const b = ps[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 130) { g.strokeStyle = `rgba(${col},${(1 - d / 130) * .22})`; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } }
-      const dm = Math.hypot(a.x - mx, a.y - my); if (dm < 170) { g.strokeStyle = `rgba(${col},${(1 - dm / 170) * .5})`; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(mx, my); g.stroke(); }
+    const col = root.dataset.theme === 'light' ? '40,34,28' : '235,232,222', wind = (mx / W - .5) * 1.2;
+    for (const p of ps) {
+      p.w += .012; p.y += p.v; p.x += Math.sin(p.w) * .35 + wind * p.v;
+      if (p.y > H + 4) { p.y = -4; p.x = Math.random() * W; } if (p.x > W + 4) p.x = -4; if (p.x < -4) p.x = W + 4;
+      g.fillStyle = `rgba(${col},${p.a})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.3); g.fill();
     }
   })();
 })();
