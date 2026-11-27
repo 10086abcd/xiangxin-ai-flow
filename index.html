@@ -3,151 +3,256 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>《相信》AI 视频生成流程</title>
-<style>
-:root{
-  --bg:#f6f5f2; --card:#ffffff; --ink:#1f2328; --sub:#5b6270; --line:#d9d6cf;
-  --c1:#4b5563; --c2:#2f6fde; --c3:#1f8a5b; --c4:#b05a12; --c5:#8a3fb8;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#16181c; --card:#1f2228; --ink:#e8eaed; --sub:#a0a7b4; --line:#343944;
-    --c1:#b8c0cc; --c2:#7aa7ff; --c3:#5cc995; --c4:#f0a35e; --c5:#c79bf0;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#16181c; --card:#1f2228; --ink:#e8eaed; --sub:#a0a7b4; --line:#343944;
-  --c1:#b8c0cc; --c2:#7aa7ff; --c3:#5cc995; --c4:#f0a35e; --c5:#c79bf0;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
-  line-height:1.6;font-size:16px}
-.wrap{max-width:880px;margin:0 auto;padding:36px 16px 60px}
-h1{font-size:28px;margin:0 0 6px;text-align:center}
-.lead{color:var(--sub);margin:0 0 32px;text-align:center}
-.step{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);
-  border-radius:10px;padding:16px 18px}
-.step h2{margin:0 0 8px;font-size:18px;color:var(--c);display:flex;align-items:center;gap:10px}
-.n{width:28px;height:28px;border-radius:50%;background:var(--c);color:var(--card);
-  display:grid;place-items:center;font-size:14px;font-weight:700;flex:none}
-.step p{margin:0;color:var(--sub)}
-.models{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
-.models span{font-size:13px;background:var(--c);color:var(--card);border-radius:999px;padding:2px 10px;font-weight:600}
-.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
-@media (max-width:700px){.three{grid-template-columns:1fr}}
-.sub{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
-.sub b{color:var(--c);display:block;margin-bottom:2px}
-.sub small{color:var(--sub);font-size:14px}
-.arrow{text-align:center;color:var(--sub);font-size:22px;margin:6px 0;line-height:1.2}
-.loop{margin-top:12px;padding:8px 12px;border:1.5px dashed var(--c);border-radius:8px;
-  font-size:14px;color:var(--c)}
-.s1{--c:var(--c1)} .s2{--c:var(--c2)} .s3{--c:var(--c3)} .s4{--c:var(--c4)} .s5{--c:var(--c5)}
-h3{font-size:18px;margin:40px 0 10px}
-table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
-th{font-weight:600;background:var(--bg)}
-tr:last-child td{border-bottom:0}
-.tbl{overflow-x:auto}
-.shot{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:16px}
-.shot img{display:block;width:100%;height:auto}
-.shot .cap{padding:10px 14px;font-size:14px;color:var(--sub)}
-.shot .cap b{color:var(--ink)}
-.gal{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-@media (max-width:620px){.gal{grid-template-columns:1fr}}
-.it{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.it img,.it video{display:block;width:100%;height:auto;background:#000}
-.it .cap{padding:8px 12px;font-size:14px}
-.it.full{grid-column:1/-1}
-h4{font-size:15px;color:var(--sub);margin:18px 0 8px;font-weight:600}
-</style>
+<title>AI 视频是怎么做出来的</title>
+<meta name="description" content="从一句话到一个镜头：AI 视频制作全流程动画讲解，包含 ComfyUI 工作流、远端显卡部署和 AI 生成工坊。">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="wrap">
-  <h1>《相信》AI 视频生成流程</h1>
-  <p class="lead">先出关键画面，再由图生成视频，逐条检查、审阅修改后剪进成片。</p>
+<div id="progress"></div>
+<nav id="dots" aria-label="章节导航"></nav>
+<div id="toolbar">
+  <button id="btn-theme" title="切换深色 / 浅色">◐</button>
+  <button id="btn-present" title="讲解模式：全屏，左右方向键翻页">▶ 讲解模式</button>
+</div>
+<div id="hud" hidden><span id="hud-text"></span><span class="hud-keys">← → 翻页 · Esc 退出</span></div>
 
-  <div class="step s1">
-    <h2><span class="n">1</span>分镜与风格设定</h2>
-    <p>按脚本拆出需要 AI 生成的镜头，定好每个镜头的画面、动作和时长。序幕做水墨风，其余镜头写实。</p>
+<!-- 封面 -->
+<section id="hero" data-title="封面">
+  <video class="hero-bg" src="v_tieqi.mp4" poster="v_tieqi.jpg" autoplay muted loop playsinline></video>
+  <div class="hero-shade"></div>
+  <div class="hero-in">
+    <p class="kicker">AI 视频制作 · 全流程讲解</p>
+    <h1><span>AI 视频</span><span>是怎么做出来的</span></h1>
+    <p class="hero-sub">从一句话，到一个能放进成片的镜头。<br>用真实项目带你走一遍，每一步都能点、能玩。</p>
+    <div class="stats">
+      <div><b data-count="12">0</b><span>种生成模式</span></div>
+      <div><b data-count="4">0</b><span>步采样出一条视频</span></div>
+      <div><b data-count="145">0</b><span>秒生成 720p · 5 秒</span></div>
+    </div>
+    <a class="btn primary" href="#journey">开始 ↓</a>
+    <p class="hero-note">背景这段水墨动画就是 AI 生成的</p>
   </div>
-  <div class="arrow">↓</div>
+</section>
 
-  <div class="step s2">
-    <h2><span class="n">2</span>关键帧出图</h2>
-    <p>为每个镜头生成首帧（需要时加尾帧），作为视频的起点和终点。人物需要像演员本人的镜头，参考演员照片做局部换脸修图。</p>
-    <div class="models"><span>GPT-Image-2</span><span>Qwen-Image</span><span>Qwen-Image-Edit 2509</span></div>
-  </div>
-  <div class="arrow">↓</div>
-
-  <div class="step s3">
-    <h2><span class="n">3</span>图生视频</h2>
-    <p>用关键帧生成视频，按镜头难度选模型：</p>
-    <div class="three">
-      <div class="sub"><b>MiniMax H3</b><small>大部分镜头。首帧或首尾帧生成，4 步加速，在远端显卡的 ComfyUI 上批量排队。</small></div>
-      <div class="sub"><b>可灵 Kling 4.0</b><small>多人、动作复杂的镜头。首尾帧和多图参考。</small></div>
-      <div class="sub"><b>Seedance 2.5</b><small>五人环绕镜头的最终版，首尾帧生成。</small></div>
+<!-- 总流程 -->
+<section id="journey" data-title="总流程">
+  <div class="wrap">
+    <p class="kicker">第 1 站 · 总流程</p>
+    <h2>一个镜头的旅程</h2>
+    <p class="lead">每个 AI 镜头都走这 6 步。点任意一步，或者让它自己播。</p>
+    <div class="track" id="track">
+      <div class="track-line"><i id="track-fill"></i></div>
+      <button class="st" data-i="0"><em>1</em>想法</button>
+      <button class="st" data-i="1"><em>2</em>分镜</button>
+      <button class="st" data-i="2"><em>3</em>关键帧</button>
+      <button class="st" data-i="3"><em>4</em>生视频</button>
+      <button class="st" data-i="4"><em>5</em>检查</button>
+      <button class="st" data-i="5"><em>6</em>成片</button>
+    </div>
+    <div class="jr">
+      <div class="jr-screen" id="jr-screen">
+        <div class="jr-pane" data-i="0"><div class="idea"><span class="tag">一句话</span><p id="idea-text"></p></div></div>
+        <div class="jr-pane" data-i="1">
+          <div class="board">
+            <div class="board-h">镜头 01 · 序幕</div>
+            <dl><dt>画面</dt><dd>金兵铁骑在雪原上奔袭</dd><dt>景别</dt><dd>大远景</dd><dt>运镜</dt><dd>横向跟拍</dd><dt>时长</dt><dd>5 秒</dd><dt>做法</dt><dd><b>AI 生成</b> · 水墨风</dd></dl>
+          </div>
+        </div>
+        <div class="jr-pane" data-i="2"><img class="develop" src="k_tieqi.jpg" alt="关键帧：铁骑压境"><span class="chip">关键帧（首帧）</span></div>
+        <div class="jr-pane" data-i="3"><video src="v_tieqi.mp4" poster="v_tieqi.jpg" muted loop playsinline></video><span class="chip">图生视频 · 5 秒</span></div>
+        <div class="jr-pane" data-i="4"><div class="sheet"><img src="sheet_tieqi.jpg" alt="每秒一帧拼图"><div class="ticks"><i>✓</i><i>✓</i><i>✓</i><i>✓</i><i>✓</i></div></div><span class="chip">每秒抽一帧，逐帧看</span></div>
+        <div class="jr-pane" data-i="5">
+          <div class="tl">
+            <div class="tl-row"><span>视频</span><i class="c1"></i><i class="c2 drop" style="background-image:url(v_tieqi.jpg)"></i><i class="c3"></i></div>
+            <div class="tl-row"><span>声音</span><i class="a1"></i></div>
+            <div class="tl-row"><span>字幕</span><i class="s1"></i><i class="s2"></i></div>
+            <div class="tl-head"></div>
+          </div>
+          <span class="chip">剪进时间线，配声音和字幕</span>
+        </div>
+      </div>
+      <div class="jr-text">
+        <h3 id="jr-h"></h3>
+        <p id="jr-p"></p>
+        <div class="jr-tool"><span>用什么</span><b id="jr-tool"></b></div>
+        <div class="jr-tip"><span>记住</span><b id="jr-tip"></b></div>
+        <div class="jr-ctl">
+          <button class="btn ghost" id="jr-prev">←</button>
+          <button class="btn primary" id="jr-play">❚❚ 暂停</button>
+          <button class="btn ghost" id="jr-next">→</button>
+        </div>
+      </div>
     </div>
   </div>
-  <div class="arrow">↓</div>
+</section>
 
-  <div class="step s4">
-    <h2><span class="n">4</span>逐条检查</h2>
-    <p>每条视频按秒抽帧拼图，检查动作是否连贯，有没有跳帧、闪烁、人物变脸。</p>
-    <div class="loop">↻ 不合格就调整提示词、关键帧或换模型，重新生成</div>
-  </div>
-  <div class="arrow">↓</div>
+<!-- 关键帧 -->
+<section id="keyframe" data-title="关键帧出图">
+  <div class="wrap">
+    <p class="kicker">第 2 站 · 关键帧</p>
+    <h2>先把画面定住，再让它动</h2>
+    <p class="lead">先出一张满意的图当“第一帧”，视频从它开始动。一张图通常要改几版，每版只解决一个问题。</p>
 
-  <div class="step s5">
-    <h2><span class="n">5</span>审阅与入片</h2>
-    <p>合格的镜头放进预览网页在线审阅，按意见修改；定稿后剪进成片，在剪辑里调整速度和画面大小。</p>
+    <div class="card iter">
+      <div class="iter-img"><img id="it-a" src="it_1.jpg" alt="版本迭代"><img id="it-b" src="it_1.jpg" alt="" aria-hidden="true"></div>
+      <div class="iter-side">
+        <div class="iter-steps" id="it-steps"></div>
+        <div class="iter-note"><span id="it-ask"></span><p id="it-fix"></p></div>
+      </div>
+    </div>
+    
   </div>
+</section>
 
-  <h3>实际操作界面</h3>
-  <div class="shot">
-    <img src="界面_ComfyUI_H3工作流.jpg" alt="ComfyUI 中的 MiniMax H3 图生视频工作流">
-    <div class="cap"><b>ComfyUI · MiniMax H3 图生视频工作流</b>　左边载入首帧图，中间 “MiniMax H3 图像转视频” 节点写提示词、设分辨率和帧数，挂 4 步加速 LoRA，右边采样后输出视频。任务批量排进远端显卡的队列。</div>
+<!-- ComfyUI -->
+<section id="comfy" data-title="ComfyUI 工作流">
+  <div class="wrap">
+    <p class="kicker">第 3 站 · 图生视频</p>
+    <h2>ComfyUI：把模型像积木一样连起来</h2>
+    <p class="lead">每个方块是一个“节点”，线是数据的流向。点 <b>运行</b>，看一张图怎么一步步变成视频。</p>
+    <div class="graph-scroll">
+      <div class="graph" id="graph">
+        <svg id="wires" viewBox="0 0 1000 430" preserveAspectRatio="none"></svg>
+        <div class="node" id="n-img" style="left:2%;top:6%;width:17%"><h4>加载图像</h4><img src="k_tieqi.jpg" alt=""><small>首帧图</small></div>
+        <div class="node" id="n-unet" style="left:2%;top:58%;width:17%"><h4>加载模型</h4><p>MiniMax H3</p><small>视频大模型</small></div>
+        <div class="node" id="n-lora" style="left:23%;top:58%;width:17%"><h4>加速 LoRA</h4><p>4 步出片</p><small>原本要 20 步</small></div>
+        <div class="node" id="n-h3" style="left:24%;top:6%;width:26%"><h4>H3 图像转视频</h4><p class="np">金兵铁骑自右向左奔袭，战旗翻卷，大雪纷飞，镜头横向跟拍…</p><small>1280×704 · 121 帧 · 24 帧/秒</small></div>
+        <div class="node" id="n-samp" style="left:55%;top:20%;width:19%"><h4>采样器</h4><canvas id="noise" width="200" height="68"></canvas><div class="steps"><i></i><i></i><i></i><i></i></div><small id="samp-t">等待中</small></div>
+        <div class="node" id="n-vae" style="left:55%;top:72%;width:19%"><h4>VAE 解码</h4><small>把“压缩画面”还原成像素</small></div>
+        <div class="node" id="n-save" style="left:79%;top:30%;width:19%"><h4>保存视频</h4><video src="v_tieqi.mp4" poster="v_tieqi.jpg" muted loop playsinline></video><small id="save-t">还没有结果</small></div>
+      </div>
+    </div>
+    <div class="graph-bar">
+      <button class="btn primary" id="g-run">▶ 运行</button>
+      <span id="g-status">准备就绪</span>
+    </div>
+    <div class="pills"><span><b>噪点 → 画面</b>模型从一团噪点一步步“擦”出视频</span><span><b>4 步加速</b>原本 20 步，加个小插件压到 4 步</span><span><b>首帧定画面</b>提示词只写怎么动、镜头怎么走</span></div>
   </div>
-  <div class="shot">
-    <img src="界面_LibTV_首尾帧生视频.jpg" alt="LibTV 画布上用首尾帧生成视频">
-    <div class="cap"><b>LibTV 画布 · Seedance 2.5 首尾帧生视频</b>　左列是首帧、尾帧图片节点，连线到右列的视频节点；下方面板放首帧和尾帧、写提示词，选模型 2.5、首尾帧模式、720P、10 秒后生成。每个版本都留在画布上，方便对比。</div>
-  </div>
+</section>
 
-  <h3>生成效果</h3>
-  <h4>水墨风 · 关键帧</h4>
-  <div class="gal">
-    <div class="it full"><img src="效果_墨图17.jpg" loading="lazy" alt="开场长图"><div class="cap">开场长图</div></div>
-    <div class="it"><img src="效果_墨图01.jpg" loading="lazy" alt="金兵南下 · 铁骑压境"><div class="cap">金兵南下 · 铁骑压境</div></div>
-    <div class="it"><img src="效果_墨图02.jpg" loading="lazy" alt="金兵南下 · 挥刀攻城"><div class="cap">金兵南下 · 挥刀攻城</div></div>
-    <div class="it"><img src="效果_墨图08.jpg" loading="lazy" alt="龙女眼睛特写"><div class="cap">龙女眼睛特写</div></div>
-    <div class="it"><img src="效果_墨图12.jpg" loading="lazy" alt="龙女吐息近景"><div class="cap">龙女吐息近景</div></div>
-  </div>
-  <h4>水墨风 · 视频</h4>
-  <div class="gal">
-    <div class="it"><video src="效果_墨视01.mp4" poster="效果_墨视01.jpg" controls loop muted playsinline preload="none"></video><div class="cap">金兵南下 · 铁骑压境</div></div>
-    <div class="it"><video src="效果_墨视02.mp4" poster="效果_墨视02.jpg" controls loop muted playsinline preload="none"></video><div class="cap">金兵南下 · 挥刀攻城</div></div>
-    <div class="it"><video src="效果_墨视08.mp4" poster="效果_墨视08.jpg" controls loop muted playsinline preload="none"></video><div class="cap">灾民挣扎到龙女眼睛特写</div></div>
-    <div class="it"><video src="效果_墨视12.mp4" poster="效果_墨视12.jpg" controls loop muted playsinline preload="none"></video><div class="cap">龙女吐息近景</div></div>
-  </div>
-  <h4>写实场景 · 关键帧与视频</h4>
-  <div class="gal">
-    <div class="it"><img src="效果_实图13.jpg" loading="lazy" alt="现代考场 · 关键帧"><div class="cap">现代考场 · 关键帧</div></div>
-    <div class="it"><video src="效果_实视12.mp4" poster="效果_实视12.jpg" controls loop muted playsinline preload="none"></video><div class="cap">现代考场 · 视频</div></div>
-    <div class="it"><img src="效果_实图25.jpg" loading="lazy" alt="能源基地 · 关键帧"><div class="cap">能源基地 · 关键帧</div></div>
-    <div class="it"><video src="效果_实视25.mp4" poster="效果_实视25.jpg" controls loop muted playsinline preload="none"></video><div class="cap">能源基地 · 视频（文字标注，Seedance 2.0 Fast）</div></div>
-  </div>
+<!-- 远端部署 -->
+<section id="remote" data-title="远端显卡">
+  <div class="wrap">
+    <p class="kicker">第 4 站 · 算力</p>
+    <h2>笔记本带不动？把活派给远处的显卡</h2>
+    <p class="lead">生成视频很吃显卡。办法是：在几台有好显卡的电脑上装好 ComfyUI，用加密隧道连起来，任务排队分给它们。<b>自己点点看。</b></p>
+    <div class="farm card" id="farm">
+      <div class="lap">
+        <div class="lap-screen"><span>我的笔记本</span><b>显存 6GB</b><div class="meter"><i></i></div><small>自己跑：带不动</small></div>
+        <div class="lap-out">已收到成品 <b id="done-n">0</b> 条</div>
+      </div>
+      <div class="tunnel"><i></i><i></i><i></i><span>加密隧道</span></div>
+      <div class="rack" id="rack"></div>
+      <div class="fly" id="fly"></div>
+    </div>
+    <div class="farm-bar">
+      <button class="btn primary" id="f-add">＋ 批量提交 6 个任务</button>
+      <button class="btn ghost" id="f-kill">⚡ 拔掉一台</button>
+      <button class="btn ghost" id="f-reset">重置</button>
+      <span id="f-log">点“批量提交”，看任务怎么自己找空闲的机器。</span>
+    </div>
 
-  <h3>使用的模型</h3>
-  <div class="tbl">
-    <table>
-      <tr><th>环节</th><th>模型</th><th>用途</th></tr>
-      <tr><td>出图</td><td>GPT-Image-2（ChatGPT）</td><td>关键帧、首尾帧、水墨风画面（后期主力）</td></tr>
-      <tr><td>出图</td><td>Qwen-Image / Qwen-Image-Edit 2509</td><td>文生图、改图（前期）</td></tr>
-      <tr><td>视频</td><td>MiniMax H3 + lightx2v 4 步加速</td><td>首帧 / 首尾帧图生视频，大部分镜头</td></tr>
-      <tr><td>视频</td><td>可灵 Kling 4.0（LibTV）</td><td>多人、复杂动作镜头</td></tr>
-      <tr><td>视频</td><td>Seedance 2.5 / 2.0 Fast（LibTV）</td><td>五人环绕、能源基地文字标注等首尾帧镜头</td></tr>
-    </table>
+    <div class="pills"><span><b>批量排队</b>任务一次全交上去</span><span><b>掉线改派</b>一台断了，活自动换机器</span><span><b>不抢别人的</b>不打断正在跑的任务</span></div>
+    <div class="card barcard">
+      <b>实测：视频越长，耗时涨得越快</b>
+      <div class="bars" id="bars">
+        <div><span>5 秒</span><i data-w="15"></i><b>4 分钟</b></div>
+        <div><span>10 秒</span><i data-w="46"></i><b>12 分钟</b></div>
+        <div><span>15 秒</span><i data-w="100"></i><b>26 分钟</b></div>
+      </div>
+      <p class="fine">一张 16G 显卡、720p。所以镜头尽量按 5 秒一条来生成。</p>
+    </div>
   </div>
-</div>
+</section>
+
+<!-- AI 工坊 -->
+<section id="studio" data-title="AI 生成工坊">
+  <div class="wrap">
+    <p class="kicker">第 5 站 · 工具化</p>
+    <h2>AI 生成工坊：不会连节点，也能用</h2>
+    <p class="lead">把常用的工作流包成一个网页。同事打开网页，选模式、放图、写一句话，点生成就行。下面是自动演示。</p>
+    <div class="farm-bar capbar"><button class="btn primary" id="app-replay">↻ 重播演示</button><span id="app-cap">演示：首帧生视频</span></div>
+    <div class="app" id="app">
+      <div class="app-top"><b>AI 生成工坊</b><span class="on">创作</span><span>我的作品</span><span>作品广场</span><span>机器文件</span><span>机器状态</span></div>
+      <div class="app-body">
+        <div class="app-modes" id="app-modes"></div>
+        <div class="app-main">
+          <div class="app-desc" id="app-desc"></div>
+          <div class="app-drop" id="app-drop"><span>把首帧图拖到这里</span></div>
+          <div class="app-prompt" id="app-prompt"><span id="app-typed"></span><i class="caret"></i></div>
+          <div class="app-row">
+            <div class="app-sel" id="app-machine">机器：<b>自动</b></div>
+            <div class="app-sel">720p · 5 秒</div>
+            <button class="app-go" id="app-go">开始生成</button>
+          </div>
+        </div>
+        <div class="app-jobs">
+          <div class="job" id="job">
+            <div class="job-thumb" id="job-thumb"><video src="v_tieqi.mp4" muted loop playsinline></video></div>
+            <div class="job-info"><b id="job-t">还没有任务</b><div class="job-bar"><i id="job-bar"></i></div><small id="job-s">提交后会出现在这里</small></div>
+            <button class="job-relay" id="job-relay">接力续拍</button>
+          </div>
+        </div>
+      </div>
+      <div class="cursor" id="cursor"></div>
+    </div>
+
+    <div class="pills"><span><b>自动选机器</b>交给最早能出结果的那台</span><span><b>接力续拍</b>取最后一帧当下一条的首帧</span><span><b>12 种模式</b>出图、生视频、放大、配音</span></div>
+  </div>
+</section>
+
+<!-- 检查 -->
+<section id="check" data-title="检查与翻车">
+  <div class="wrap">
+    <p class="kicker">第 6 站 · 把关</p>
+    <h2>AI 会翻车，所以每条都要查</h2>
+    <p class="lead">每条视频都每秒抽一帧检查。下面是一次真实翻车和修好的版本。</p>
+    <div class="two vs">
+      <figure class="card"><video src="bad_huidao.mp4" poster="bad_huidao.jpg" muted loop playsinline controls preload="none"></video><figcaption><span class="bad">翻车版</span> 4 步加速：人物一动就发糊</figcaption></figure>
+      <figure class="card"><video src="v_huidao.mp4" poster="v_huidao.jpg" muted loop playsinline controls preload="none"></video><figcaption><span class="good">修好了</span> 改成 20 步完整采样：动作清楚</figcaption></figure>
+    </div>
+    <p class="fine center"><button class="btn ghost" id="vs-play">▶ 两条一起播</button>　加速不是万能的：动作复杂、人多的镜头，宁可慢一点。</p>
+
+    <h3 class="sub">三个最常见的坑（点卡片翻面）</h3>
+    <div class="flips" id="flips"></div>
+  </div>
+</section>
+
+<!-- 案例 -->
+<section id="cases" data-title="作品">
+  <div class="wrap">
+    <p class="kicker">第 7 站 · 成果</p>
+    <h2>最后长什么样</h2>
+    <p class="lead">同一套流程做出来的镜头：序幕是水墨风，现代部分是写实。视频鼠标放上去就播，点开看大图。</p>
+    <div class="filters" id="filters"><button class="on" data-f="all">全部</button><button data-f="ink">水墨</button><button data-f="real">写实</button><button data-f="img">关键帧</button><button data-f="vid">视频</button></div>
+    <div class="gal" id="gal"></div>
+  </div>
+</section>
+
+<section id="end" data-title="结尾">
+  <div class="wrap center">
+    <h2>一句话总结</h2>
+    <p class="big">先定画面，再让它动；<br>每条都检查，不行就改一处再来。</p>
+    <details class="models"><summary>用到了哪些模型</summary>
+    <div class="tbl card">
+      <table>
+        <tr><th>环节</th><th>模型 / 工具</th><th>干什么</th></tr>
+        <tr><td>出图</td><td>GPT-Image-2</td><td>关键帧、首尾帧、改图</td></tr>
+        <tr><td>出图</td><td>Qwen-Image / Qwen-Image-Edit</td><td>文生图、改图，能写中文字</td></tr>
+        <tr><td>生视频</td><td>MiniMax H3 + 4 步加速 LoRA</td><td>首帧 / 首尾帧生视频，主力，在 ComfyUI 里跑</td></tr>
+        <tr><td>生视频</td><td>可灵 Kling 4.0</td><td>多人、动作复杂的镜头</td></tr>
+        <tr><td>生视频</td><td>Seedance 2.5 / 2.0 Fast</td><td>首尾帧镜头、带文字标注的镜头</td></tr>
+        <tr><td>放大</td><td>SeedVR2 / Tessera / Topaz</td><td>提高分辨率、补帧</td></tr>
+        <tr><td>配音</td><td>IndexTTS2</td><td>用几秒人声克隆音色</td></tr>
+      </table>
+    </div>
+    </details>
+    <a class="btn primary" href="#hero">回到开头 ↑</a>
+  </div>
+</section>
+
+<div id="lightbox" hidden><button id="lb-x" aria-label="关闭">✕</button><div id="lb-in"></div></div>
+<div id="toast" hidden></div>
+<script src="app.js"></script>
 </body>
 </html>
