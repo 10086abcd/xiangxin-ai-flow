@@ -489,3 +489,16 @@ body.present.idle #toolbar,body.present.idle #hud{opacity:0;pointer-events:none}
 .real img{width:100%}
 .real.pop{animation:realin .7s cubic-bezier(.2,.9,.2,1) both}
 @keyframes realin{from{opacity:0;transform:scale(.94) rotateX(8deg);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+
+/* ===== 讲解模式：一页一屏、翻页条 ===== */
+html.present{scroll-snap-type:y mandatory}
+body.present{font-size:16px}
+body.present section{height:100vh;height:100dvh;min-height:0;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;scroll-snap-stop:always}
+body.present section>.wrap{flex:none;width:100%;transform-origin:center center;transition:transform .35s}
+body.present .scroll-hint{display:none}
+#hud{gap:2px;align-items:center;padding:3px 5px;bottom:12px;background:rgba(20,20,24,.5);border:1px solid rgba(255,255,255,.12);opacity:.55;transition:opacity .3s}
+#hud:hover{opacity:1}
+#hud button{width:28px;height:28px;border-radius:50%;color:#fff;font-size:20px;line-height:1;display:grid;place-items:center;padding:0 0 3px;transition:background .2s,transform .15s}
+#hud button:hover{background:var(--accent)}
+#hud button:active{transform:scale(.88)}
+#hud-text{font-size:12px;padding:0 8px;min-width:118px;text-align:center;letter-spacing:.04em;white-space:nowrap}

@@ -145,8 +145,8 @@ function paint(m) {
   m.qel.innerHTML = !m.on ? '离线' : (m.q ? '排队 ' + '<u></u>'.repeat(m.q) : (m.cur ? '生成中…' : '空闲'));
 }
 function flyDot(a, b, cls, cb) {
-  const f = farm.getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-  const p = r => [r.left - f.left + r.width / 2 - 8, r.top - f.top + r.height / 2 - 8];
+  const f = farm.getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), k = f.width / farm.offsetWidth || 1;
+  const p = r => [(r.left - f.left + r.width / 2) / k - 8, (r.top - f.top + r.height / 2) / k - 8];
   const [x1, y1] = p(ra), [x2, y2] = p(rb), d = document.createElement('b');
   if (cls) d.className = cls; d.style.transform = `translate(${x1}px,${y1}px)`; flyBox.appendChild(d);
   requestAnimationFrame(() => requestAnimationFrame(() => { d.style.transform = `translate(${x2}px,${y2}px)`; }));
@@ -194,8 +194,8 @@ MODES.forEach(([g, n, d], i) => {
 function pickMode(i) { $$('button', modesEl).forEach((b, k) => b.classList.toggle('on', k === i)); $('#app-desc').textContent = MODES[i][2]; }
 let demoId = 0;
 async function moveTo(el, id) {
-  const a = app.getBoundingClientRect(), r = el.getBoundingClientRect();
-  cursor.style.transform = `translate(${r.left - a.left + r.width / 2}px,${r.top - a.top + r.height / 2}px)`;
+  const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), k = a.width / app.offsetWidth || 1;
+  cursor.style.transform = `translate(${(r.left - a.left + r.width / 2) / k}px,${(r.top - a.top + r.height / 2) / k}px)`;
   await sleep(900); if (id !== demoId) throw 0;
 }
 async function press(el, id) { await moveTo(el, id); el.classList.add('press'); await sleep(160); el.classList.remove('press'); }
@@ -254,7 +254,7 @@ lb.onclick = e => { if (e.target === lb || e.target.id === 'lb-x') closeLb(); };
 let present = false;
 function hud() { if (present) $('#hud-text').textContent = `${cur + 1} / ${sections.length} · ${sections[cur].dataset.title}`; }
 function setPresent(on) {
-  present = on; document.body.classList.toggle('present', on); $('#hud').hidden = !on; $('#btn-present').textContent = on ? '✕' : '▶'; hud();
+  present = on; document.body.classList.toggle('present', on); document.documentElement.classList.toggle('present', on); if (!on) document.body.classList.remove('idle'); fitSlides(); $('#hud').hidden = !on; $('#btn-present').textContent = on ? '✕' : '▶'; hud();
   if (on) { const r = document.documentElement.requestFullscreen; if (r) r.call(document.documentElement).catch(() => {}); } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   setTimeout(() => sections[cur].scrollIntoView(), 80);
 }
@@ -365,7 +365,7 @@ if (store.get('barmin') === '1') bar.classList.add('min');
 $('#btn-hide').onclick = () => setMin(!bar.classList.contains('min'));
 let idleT = 0;
 const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (present) document.body.classList.add('idle'); }, 2500); };
-addEventListener('pointermove', wake, { passive: true }); addEventListener('keydown', wake);
+addEventListener('pointermove', wake, { passive: true }); addEventListener('pointerdown', wake, { passive: true }); addEventListener('keydown', wake);
 addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.key === 'm' || e.key === 'M') setToc(toc.hidden);
@@ -377,6 +377,22 @@ addEventListener('keydown', e => {
 const heroBg = $('.hero-bg');
 addEventListener('scroll', () => { const y = scrollY; if (y < innerHeight) heroBg.style.transform = `translateY(${y * .3}px) scale(${1 + y / 2600})`; }, { passive: true });
 
+/* ---------- 讲解模式：每页缩放到一屏、翻页按钮 ---------- */
+function fitSlides() {
+  sections.forEach(s => {
+    const w = $('.wrap', s); if (!w) return;
+    if (!present) { w.style.transform = ''; return; }
+    const k = Math.min((innerHeight - 104) / w.offsetHeight, (innerWidth - 40) / w.offsetWidth, 1.7);
+    w.style.transform = `scale(${k.toFixed(4)})`;
+  });
+}
+addEventListener('resize', fitSlides);
+const fitObs = new ResizeObserver(() => { if (present) fitSlides(); });
+sections.forEach(s => { const w = $('.wrap', s); if (w) fitObs.observe(w); });
+const flip = d => sections[Math.max(0, Math.min(sections.length - 1, cur + d))].scrollIntoView({ behavior: 'smooth' });
+$('#pg-prev').onclick = () => flip(-1);
+$('#pg-next').onclick = () => flip(1);
+
 /* ---------- 飘雪背景、鼠标光晕、卡片光效 ---------- */
 (() => {
   const c = $('#fx'), g = c.getContext('2d'), glow = $('#glow');
@@ -385,7 +401,7 @@ addEventListener('scroll', () => { const y = scrollY; if (y < innerHeight) heroB
   const mk = () => ({ x: Math.random() * W, y: Math.random() * H, r: .6 + Math.random() * 2.2, v: .25 + Math.random() * .8, a: .15 + Math.random() * .5, w: Math.random() * 6.3 });
   const fit = () => { W = c.width = innerWidth; H = c.height = innerHeight; ps = Array.from({ length: Math.min(110, Math.round(W * H / 14000)) }, mk); };
   fit(); addEventListener('resize', fit);
-  addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; const card = e.target.closest && e.target.closest('.card'); if (card) { const r = card.getBoundingClientRect(); card.style.setProperty('--mx', (e.clientX - r.left) + 'px'); card.style.setProperty('--my', (e.clientY - r.top) + 'px'); } }, { passive: true });
+  addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; const card = e.target.closest && e.target.closest('.card'); if (card) { const r = card.getBoundingClientRect(); const k = r.width / card.offsetWidth || 1; card.style.setProperty('--mx', (e.clientX - r.left) / k + 'px'); card.style.setProperty('--my', (e.clientY - r.top) / k + 'px'); } }, { passive: true });
   (function tick() {
     requestAnimationFrame(tick); if (document.hidden) return;
     gx += (mx - gx) * .12; gy += (my - gy) * .12; glow.style.transform = `translate(${gx}px,${gy}px)`;
