@@ -426,11 +426,10 @@ const STEPS = {
   agent: [() => agent()],
   check: [() => $('#vs-play').click()]
 };
-const actEl = $('#action');
 function hudSteps() { const a = STEPS[sections[cur].id] || []; $('#hud-steps').innerHTML = a.map((_, i) => `<i class="${i < stepIdx ? 'on' : ''}"></i>`).join(''); }
 function flip(d) {
   const a = STEPS[sections[cur].id];
-  if (present && d > 0 && a && stepIdx < a.length) { a[stepIdx++](); hudSteps(); actEl.classList.remove('go'); void actEl.offsetWidth; actEl.classList.add('go'); return; }
+  if (present && d > 0 && a && stepIdx < a.length) { a[stepIdx++](); hudSteps(); return; }
   sections[Math.max(0, Math.min(sections.length - 1, cur + d))].scrollIntoView({ behavior: 'smooth' });
 }
 
