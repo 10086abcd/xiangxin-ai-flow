@@ -6,7 +6,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const play = v => { const p = v.play(); if (p) p.catch(() => {}); };
 // 进入视口时只触发一次
-const once = (el, fn, th = 0.35) => { const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fn(); } }, { threshold: th }); o.observe(el); };
+const once = (el, fn, th = 0.35) => { const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); if (!document.body.classList.contains('present')) fn(); } }, { threshold: th }); o.observe(el); };
 
 /* ---------- 主题 ---------- */
 const root = document.documentElement;
@@ -18,7 +18,7 @@ const sections = $$('section');
 const dots = $('#dots');
 sections.forEach(s => { const a = document.createElement('a'); a.href = '#' + s.id; a.innerHTML = `<span>${s.dataset.title}</span>`; a.setAttribute('aria-label', s.dataset.title); dots.appendChild(a); });
 let cur = 0;
-const secObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { cur = sections.indexOf(e.target); $$('a', dots).forEach((a, i) => a.classList.toggle('on', i === cur)); hud(); } }), { rootMargin: '-45% 0px -45% 0px' });
+const secObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const nc = sections.indexOf(e.target); if (nc !== cur) { cur = nc; onSlide(); } $$('a', dots).forEach((a, i) => a.classList.toggle('on', i === cur)); hud(); } }), { rootMargin: '-45% 0px -45% 0px' });
 sections.forEach(s => secObs.observe(s));
 addEventListener('scroll', () => { const h = document.documentElement; $('#progress').style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + '%'; }, { passive: true });
 const rvObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rvObs.unobserve(e.target); } }), { threshold: 0.12 });
@@ -49,7 +49,7 @@ function setStep(i) {
   const v = $('.jr-pane[data-i="3"] video'); if (jr === 3) { v.currentTime = 0; play(v); } else v.pause();
   schedule();
 }
-function schedule() { clearTimeout(jrTimer); if (jrPlaying && jrVisible) jrTimer = setTimeout(() => setStep(jr + 1), jr === 3 ? 5600 : 4200); }
+function schedule() { clearTimeout(jrTimer); if (jrPlaying && jrVisible && !document.body.classList.contains('present')) jrTimer = setTimeout(() => setStep(jr + 1), jr === 3 ? 5600 : 4200); }
 let jrVisible = false;
 new IntersectionObserver(es => { jrVisible = es[0].isIntersecting; if (jrVisible && jr < 0) setStep(0); else schedule(); }, { threshold: 0.3 }).observe($('#journey'));
 $$('.st').forEach(b => b.onclick = () => setStep(+b.dataset.i));
@@ -227,22 +227,30 @@ once(app, demo, 0.45);
 /* ---------- 翻车对比、翻牌 ---------- */
 $('#vs-play').onclick = () => $$('.vs video').forEach(v => { v.currentTime = 0; play(v); });
 
-/* ---------- 作品：跑马灯 ---------- */
+/* ---------- 作品：3D 胶片转盘 ---------- */
 const GAL = [
   ['k_scroll.jpg', '开场长图'], ['v_tieqi', '铁骑压境'], ['v_huidao', '挥刀攻城'], ['v_eye', '灾民到龙女眼睛'], ['k_eye.jpg', '龙女眼睛特写'],
   ['v_dragon', '龙女吐息'], ['v_exam', '现代考场'], ['v_energy', '能源基地'], ['k_energy.jpg', '能源基地 · 关键帧']
 ];
-const mq = $('#mq');
-[GAL.slice(0, 5), GAL.slice(5)].forEach((row, ri) => {
-  const r = document.createElement('div'); r.className = 'mq-row' + (ri ? ' rev' : '');
-  [...row, ...row, ...row, ...row].forEach(([f, n]) => {
-    const vid = !f.endsWith('.jpg'), d = document.createElement('div'); d.className = 'g-item';
-    d.innerHTML = `<img src="${vid ? f + '.jpg' : f}" loading="lazy" alt="${n}">` + (vid ? '<em>▶ 视频</em>' : '') + `<span>${n}</span>`;
-    d.onclick = () => openLb(vid ? `<video src="${f}.mp4" controls autoplay loop playsinline></video>` : `<img src="${f}" alt="${n}">`);
-    r.appendChild(d);
-  });
-  mq.appendChild(r);
+const reel = $('#reel'), reelWrap = reel.parentElement;
+let rAng = 0, rDrag = false, rMoved = 0, rLast = 0, rVel = -0.12;
+const rItems = GAL.map(([f, n], i) => {
+  const vid = !f.endsWith('.jpg'), d = document.createElement('div'); d.className = 'reel-item'; d.dataset.i = i;
+  d.innerHTML = `<img src="${vid ? f + '.jpg' : f}" alt="${n}" draggable="false">` + (vid ? '<em>▶ 视频</em>' : '') + `<span>${n}</span>`;
+  reel.appendChild(d); return d;
 });
+function layReel() { const w = rItems[0].offsetWidth; if (!w) return; const R = Math.round(w / 2 / Math.tan(Math.PI / rItems.length)) + 26; rItems.forEach((d, i) => { d.style.transform = `rotateY(${i * 360 / rItems.length}deg) translateZ(${R}px)`; }); reel.style.setProperty('--R', R + 'px'); }
+layReel(); addEventListener('resize', layReel); new ResizeObserver(layReel).observe(reelWrap);
+reelWrap.addEventListener('pointerdown', e => { rDrag = true; rMoved = 0; rLast = e.clientX; reelWrap.setPointerCapture(e.pointerId); });
+reelWrap.addEventListener('pointermove', e => { if (!rDrag) return; const dx = e.clientX - rLast; rLast = e.clientX; rMoved += Math.abs(dx); rAng += dx * .25; rVel = dx * .08; });
+reelWrap.addEventListener('pointerup', e => {
+  rDrag = false; if (rMoved > 6) return;
+  const hit = document.elementFromPoint(e.clientX, e.clientY), it = hit && hit.closest('.reel-item'); if (!it) return;
+  const [f, n] = GAL[+it.dataset.i], vid = !f.endsWith('.jpg');
+  openLb(vid ? `<video src="${f}.mp4" controls autoplay loop playsinline></video>` : `<img src="${f}" alt="${n}">`);
+});
+let reelVis = false; new IntersectionObserver(e => { reelVis = e[0].isIntersecting; }).observe(reelWrap);
+(function spin() { requestAnimationFrame(spin); if (!reelVis || document.hidden) return; if (!rDrag) { rAng += rVel; rVel += (-0.12 - rVel) * .02; } reel.style.transform = `translateZ(calc(var(--R, 400px) * -1)) rotateY(${rAng}deg)`; })();
 
 /* ---------- 大图 ---------- */
 const lb = $('#lightbox');
@@ -252,9 +260,9 @@ lb.onclick = e => { if (e.target === lb || e.target.id === 'lb-x') closeLb(); };
 
 /* ---------- 讲解模式 ---------- */
 let present = false;
-function hud() { if (present) $('#hud-text').textContent = `${cur + 1} / ${sections.length} · ${sections[cur].dataset.title}`; }
+function hud() { if (present) { $('#hud-text').textContent = `${cur + 1} / ${sections.length} · ${sections[cur].dataset.title}`; hudSteps(); } }
 function setPresent(on) {
-  present = on; document.body.classList.toggle('present', on); document.documentElement.classList.toggle('present', on); if (!on) document.body.classList.remove('idle'); fitSlides(); $('#hud').hidden = !on; $('#btn-present').textContent = on ? '✕' : '▶'; hud();
+  present = on; stepIdx = 0; document.body.classList.toggle('present', on); document.documentElement.classList.toggle('present', on); if (!on) document.body.classList.remove('idle'); fitSlides(); $('#hud').hidden = !on; $('#btn-present').textContent = on ? '✕' : '▶'; hud();
   if (on) { const r = document.documentElement.requestFullscreen; if (r) r.call(document.documentElement).catch(() => {}); } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   setTimeout(() => sections[cur].scrollIntoView(), 80);
 }
@@ -263,7 +271,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!lb.hidden) closeLb(); else if (present) setPresent(false); return; }
   if (!present || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-  const go = d => { e.preventDefault(); sections[Math.max(0, Math.min(sections.length - 1, cur + d))].scrollIntoView({ behavior: 'smooth' }); };
+  const go = d => { e.preventDefault(); flip(d); };
   if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) go(1);
   if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) go(-1);
 });
@@ -346,13 +354,13 @@ $('#ag-replay').onclick = agent;
 once(ring, agent, 0.45);
 
 /* ---------- 印章序号 ---------- */
-const NUM = '壹贰叁肆伍陆柒捌玖';
+const NUM = i => String(i + 1).padStart(2, '0');
 const chapters = sections.filter(s => s.id !== 'hero' && s.id !== 'end');
-chapters.forEach((s, i) => { const k = $('.kicker', s), w = $('.wrap', s); if (w) w.dataset.n = NUM[i]; if (k) k.insertAdjacentHTML('afterbegin', `<span class="seal">${NUM[i]}</span>`); });
+chapters.forEach((s, i) => { const k = $('.kicker', s), w = $('.wrap', s); if (w) w.dataset.n = NUM(i); if (k) k.innerHTML = `<span class="slate"><i></i><span><small>SCENE</small><b>${NUM(i)}</b><small>TAKE</small><b>01</b></span></span><span class="sl-t">${k.textContent}</span>`; });
 
 /* ---------- 目录 ---------- */
 const toc = $('#toc'), tocList = $('#toc-list');
-chapters.forEach((s, i) => { const li = document.createElement('li'); li.innerHTML = `<a href="#${s.id}" style="animation-delay:${i * 60}ms"><span class="seal">${NUM[i]}</span>${s.dataset.title}</a>`; tocList.appendChild(li); });
+chapters.forEach((s, i) => { const li = document.createElement('li'); li.innerHTML = `<a href="#${s.id}" style="animation-delay:${i * 60}ms"><span class="seal">${NUM(i)}</span>${s.dataset.title}</a>`; tocList.appendChild(li); });
 function setToc(on) { toc.hidden = !on; if (on) $$('a', tocList).forEach((a, i) => { a.classList.toggle('on', chapters[i] === sections[cur]); a.style.animationName = 'none'; void a.offsetWidth; a.style.animationName = ''; }); }
 $('#btn-toc').onclick = () => setToc(toc.hidden);
 const heroToc = $('#hero-toc'); if (heroToc) heroToc.onclick = () => setToc(true);
@@ -389,24 +397,106 @@ function fitSlides() {
 addEventListener('resize', fitSlides);
 const fitObs = new ResizeObserver(() => { if (present) fitSlides(); });
 sections.forEach(s => { const w = $('.wrap', s); if (w) fitObs.observe(w); });
-const flip = d => sections[Math.max(0, Math.min(sections.length - 1, cur + d))].scrollIntoView({ behavior: 'smooth' });
 $('#pg-prev').onclick = () => flip(-1);
 $('#pg-next').onclick = () => flip(1);
+
+/* ---------- 片场：时间码、倒计时片头、闪白 ---------- */
+const tcEl = $('#tc'), tcStart = performance.now();
+setInterval(() => { const f = Math.floor((performance.now() - tcStart) / 1000 * 24), p = n => String(n).padStart(2, '0'); tcEl.textContent = `${p(Math.floor(f / 86400) % 24)}:${p(Math.floor(f / 1440) % 60)}:${p(Math.floor(f / 24) % 60)}:${p(f % 24)}`; }, 83);
+const flashEl = $('#flash');
+function flashNow() { flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); }
+let stepIdx = 0;
+function onSlide() { stepIdx = 0; if (present) flashNow(); hudSteps(); }
+(() => {
+  const L = $('#leader'); let seen = false;
+  try { seen = sessionStorage.getItem('leader') === '1'; sessionStorage.setItem('leader', '1'); } catch (e) {}
+  if (seen || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) { L.remove(); return; }
+  const n = $('b', L); let k = 3; L.classList.add('tick'); L.onclick = () => L.remove();
+  const t = setInterval(() => { k--; if (k <= 0) { clearInterval(t); L.classList.add('out'); setTimeout(() => L.remove(), 500); } else { n.textContent = k; L.classList.remove('tick'); void L.offsetWidth; L.classList.add('tick'); } }, 640);
+})();
+
+/* ---------- 讲解模式：按一下走一步（Action） ---------- */
+const tabTo = (seg, v) => { const b = $(`#${seg} [data-v="${v}"]`); if (b) b.click(); };
+function sweepCmp() { cmpTouched = true; const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / 1600); setCmp(96 - 76 * k); if (k < 1) requestAnimationFrame(f); })(t0); }
+const STEPS = {
+  journey: [1, 2, 3, 4, 5].map(i => () => setStep(i)),
+  image: [() => gen(0), () => gen(1), () => gen(2), () => gen(3), sweepCmp],
+  comfy: [() => { tabTo('g-seg', 'demo'); runGraph(); }, () => tabTo('g-seg', 'real')],
+  remote: [() => { tabTo('r-seg', 'farm'); $('#f-add').click(); }, () => $('#f-kill').click(), () => tabTo('r-seg', 'game'), () => tabTo('r-seg', 'chart')],
+  studio: [() => demo()],
+  agent: [() => agent()],
+  check: [() => $('#vs-play').click()]
+};
+const actEl = $('#action');
+function hudSteps() { const a = STEPS[sections[cur].id] || []; $('#hud-steps').innerHTML = a.map((_, i) => `<i class="${i < stepIdx ? 'on' : ''}"></i>`).join(''); }
+function flip(d) {
+  const a = STEPS[sections[cur].id];
+  if (present && d > 0 && a && stepIdx < a.length) { a[stepIdx++](); hudSteps(); actEl.classList.remove('go'); void actEl.offsetWidth; actEl.classList.add('go'); return; }
+  sections[Math.max(0, Math.min(sections.length - 1, cur + d))].scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ---------- 算力：调度演示 / 弹球游戏 / 实测数据 ---------- */
+const rPanels = { farm: [$('#farm'), $('#farm').nextElementSibling], game: [$('#r-game')], chart: [$('#r-chart')] };
+$$('#r-seg button').forEach(b => b.onclick = () => {
+  $$('#r-seg button').forEach(x => x.classList.toggle('on', x === b));
+  for (const k in rPanels) rPanels[k].forEach(el => { el.hidden = k !== b.dataset.v; });
+  if (b.dataset.v === 'chart') { const bs = $$('#r-chart .bars i'); bs.forEach(i => { i.style.transition = 'none'; i.style.width = '0'; }); setTimeout(() => bs.forEach(i => { i.style.transition = ''; i.style.width = i.dataset.w + '%'; }), 60); }
+});
+(() => {
+  const c = $('#pk'), g = c.getContext('2d'), names = ['机器 01', '机器 02', '机器 03', '机器 04', '机器 05'], bkEl = $('#pk-bk');
+  bkEl.innerHTML = names.map(n => `<span>${n}<u>0</u></span>`).join('');
+  const bk = $$('span', bkEl), cnt = names.map(() => 0), N = names.length;
+  let W = 0, H = 0, D = 1, balls = [], score = 0, busy = 2, lastT = 0, lastAuto = 0, lastUser = -9, lastBusy = -9;
+  const size = () => { if (!c.offsetWidth) return; D = Math.min(2, devicePixelRatio || 1); W = c.offsetWidth; H = c.offsetHeight; c.width = W * D; c.height = H * D; };
+  new ResizeObserver(size).observe(c);
+  const drop = x => balls.push({ x, y: H * .2, vx: (Math.random() - .5) * 40, vy: 0, h: [44, 20, 190, 150, 320][balls.length % 5] });
+  c.addEventListener('pointerdown', e => { const r = c.getBoundingClientRect(); drop((e.clientX - r.left) / r.width * W); lastUser = performance.now() / 1000; });
+  const SIM = location.search.includes('sim'), raf = SIM ? (fn => setTimeout(() => fn(performance.now()), 16)) : requestAnimationFrame.bind(window);
+  (function f(ms) {
+    raf(f); if (!c.offsetWidth || (!SIM && document.hidden)) return; if (!W) size(); const t = ms / 1000;
+    if (t - lastBusy > 4) { lastBusy = t; busy = (busy + 1 + Math.floor(Math.random() * (N - 1))) % N; bk.forEach((b, i) => b.classList.toggle('busy', i === busy)); }
+    if (t - lastUser > 3 && t - lastAuto > .9) { lastAuto = t; drop(W * (.15 + Math.random() * .7)); }
+    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
+    const top = H * .22, bot = H * .84, pr = Math.max(3, W * .006), br = Math.max(6, W * .012), pegs = [];
+    for (let r = 0; r < 5; r++) for (let k = 0; k < (r % 2 ? 11 : 12); k++) pegs.push([W * (.06 + (k + (r % 2 ? .5 : 0)) * .08), top + (bot - top) * (.1 + r * .19)]);
+    g.fillStyle = 'rgba(242,233,216,.5)'; for (const [x, y] of pegs) { g.beginPath(); g.arc(x, y, pr, 0, 6.3); g.fill(); }
+    const dt = 1 / 60, steps = Math.max(1, Math.min(60, Math.round((t - (lastT || t)) * 60))); lastT = t;
+    for (let s = 0; s < steps; s++) for (let i = balls.length - 1; i >= 0; i--) {
+      const b = balls[i]; b.vy += H * 1.5 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      for (const [x, y] of pegs) { const dx = b.x - x, dy = b.y - y, d = Math.hypot(dx, dy), m = pr + br; if (d < m && d > 0) { const nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny; b.x = x + nx * m; b.y = y + ny * m; if (vn < 0) { b.vx -= 1.55 * vn * nx; b.vy -= 1.55 * vn * ny; b.vx += (Math.random() - .5) * 30; } } }
+      if (b.x < W * .03) { b.x = W * .03; b.vx = Math.abs(b.vx); } if (b.x > W * .97) { b.x = W * .97; b.vx = -Math.abs(b.vx); }
+      if (b.y > bot) { const k = Math.max(0, Math.min(N - 1, Math.floor(b.x / W * N))); cnt[k]++; score += k === busy ? -5 : 10; $('u', bk[k]).textContent = cnt[k]; bk[k].classList.add('hit'); setTimeout(() => bk[k].classList.remove('hit'), 160); $('#pk-score').textContent = score + ' 分'; balls.splice(i, 1); }
+    }
+    for (const b of balls) { g.fillStyle = `hsl(${b.h} 95% 60%)`; g.beginPath(); g.arc(b.x, b.y, br, 0, 6.3); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(b.x - br * .3, b.y - br * .3, br * .3, 0, 6.3); g.fill(); }
+  })(0);
+})();
+
+/* ---------- 现场调节面板 ---------- */
+const tw = $('#tweaks');
+$('#btn-tw').onclick = () => { tw.hidden = !tw.hidden; };
+const setAc = c => { root.style.setProperty('--accent2', c); store.set('ac', c); $$('#tw-ac button').forEach(b => b.classList.toggle('on', b.dataset.c === c)); };
+$$('#tw-ac button').forEach(b => { b.style.background = b.dataset.c; b.onclick = () => setAc(b.dataset.c); });
+const twR = $('#tw-r'), twG = $('#tw-g');
+twR.oninput = () => { root.style.setProperty('--r', twR.value + 'px'); store.set('rad', twR.value); };
+twG.onchange = () => { document.body.classList.toggle('nograin', !twG.checked); store.set('grain', twG.checked ? '1' : '0'); };
+setAc(store.get('ac') || '#ffb000');
+if (store.get('rad')) { twR.value = store.get('rad'); twR.oninput(); }
+if (store.get('grain') === '0') { twG.checked = false; twG.onchange(); }
 
 /* ---------- 飘雪背景、鼠标光晕、卡片光效 ---------- */
 (() => {
   const c = $('#fx'), g = c.getContext('2d'), glow = $('#glow');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { glow.remove(); return; }
   let W, H, ps = [], mx = innerWidth / 2, my = innerHeight / 2, gx = mx, gy = my;
-  const mk = () => ({ x: Math.random() * W, y: Math.random() * H, r: .6 + Math.random() * 2.2, v: .25 + Math.random() * .8, a: .15 + Math.random() * .5, w: Math.random() * 6.3 });
-  const fit = () => { W = c.width = innerWidth; H = c.height = innerHeight; ps = Array.from({ length: Math.min(110, Math.round(W * H / 14000)) }, mk); };
+  const mk = () => ({ x: Math.random() * W, y: Math.random() * H, r: .6 + Math.random() * 2.2, v: .04 + Math.random() * .22, a: .08 + Math.random() * .3, w: Math.random() * 6.3 });
+  const fit = () => { W = c.width = innerWidth; H = c.height = innerHeight; ps = Array.from({ length: Math.min(60, Math.round(W * H / 26000)) }, mk); };
   fit(); addEventListener('resize', fit);
   addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; const card = e.target.closest && e.target.closest('.card'); if (card) { const r = card.getBoundingClientRect(); const k = r.width / card.offsetWidth || 1; card.style.setProperty('--mx', (e.clientX - r.left) / k + 'px'); card.style.setProperty('--my', (e.clientY - r.top) / k + 'px'); } }, { passive: true });
   (function tick() {
     requestAnimationFrame(tick); if (document.hidden) return;
     gx += (mx - gx) * .12; gy += (my - gy) * .12; glow.style.transform = `translate(${gx}px,${gy}px)`;
     g.clearRect(0, 0, W, H);
-    const col = root.dataset.theme === 'light' ? '40,34,28' : '235,232,222', wind = (mx / W - .5) * 1.2;
+    const col = root.dataset.theme === 'light' ? '60,45,20' : '255,214,140', wind = (mx / W - .5) * 1.2;
     for (const p of ps) {
       p.w += .012; p.y += p.v; p.x += Math.sin(p.w) * .35 + wind * p.v;
       if (p.y > H + 4) { p.y = -4; p.x = Math.random() * W; } if (p.x > W + 4) p.x = -4; if (p.x < -4) p.x = W + 4;

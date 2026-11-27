@@ -15,18 +15,29 @@
   <button id="btn-toc" title="目录（M）">☰</button>
   <button id="btn-theme" title="深色 / 浅色">◐</button>
   <button id="btn-present" title="讲解模式：全屏，左右方向键翻页">▶</button>
+  <button id="btn-tw" title="调节面板">✦</button>
   <button id="btn-hide" title="收起 / 展开按钮（H）">›</button>
 </div>
 <div id="toc" hidden><button id="toc-x" aria-label="关闭">✕</button><p class="toc-t">目 录</p><ol id="toc-list"></ol></div>
 <div id="glow"></div>
-<div id="hud" hidden><button id="pg-prev" aria-label="上一页">‹</button><span id="hud-text"></span><button id="pg-next" aria-label="下一页">›</button></div>
+<div id="tcbar"><i></i><span>REC</span><b id="tc">00:00:00:00</b></div>
+<div id="tweaks" hidden>
+  <b>TWEAKS · 现场调节</b>
+  <label>主色<div id="tw-ac"><button data-c="#ffb000" aria-label="琥珀"></button><button data-c="#ff5a3c" aria-label="朱红"></button><button data-c="#22d3ee" aria-label="青"></button><button data-c="#5dff9f" aria-label="绿"></button><button data-c="#ff6fb1" aria-label="粉"></button></div></label>
+  <label>圆角<input type="range" id="tw-r" min="0" max="28" value="10"></label>
+  <label class="ck"><input type="checkbox" id="tw-g" checked>胶片颗粒</label>
+</div>
+<div id="flash"></div>
+<div id="action">ACTION!</div>
+<div id="leader"><div><b>3</b></div><small>AI VIDEO · 点击跳过</small></div>
+<div id="hud" hidden><button id="pg-prev" aria-label="上一页">‹</button><span id="hud-text"></span><span id="hud-steps"></span><button id="pg-next" aria-label="下一页">›</button></div>
 
 <!-- 封面 -->
 <section id="hero" data-title="封面">
   <video class="hero-bg" src="v_tieqi.mp4" poster="v_tieqi.jpg" autoplay muted loop playsinline></video>
   <div class="hero-shade"></div>
   <div class="hero-in">
-    <p class="kicker">AI 视频制作 · 全流程讲解</p>
+    <p class="kicker">NOW SHOOTING</p>
     <h1><span>AI 视频</span><span>是怎么做出来的</span></h1>
     <p class="hero-sub words"><span>图片</span><span>视频</span><span>算力</span><span>智能体</span></p>
     <div class="stats">
@@ -149,6 +160,7 @@
     <p class="kicker">算力</p>
     <h2>笔记本带不动？把活派给远处的显卡</h2>
     <p class="lead">任务自己找空闲的显卡</p>
+    <div class="seg" id="r-seg"><button class="on" data-v="farm">调度演示</button><button data-v="game">弹球游戏</button><button data-v="chart">实测数据</button></div>
     <div class="farm card" id="farm">
       <div class="lap">
         <div class="lap-screen"><span>我的笔记本</span><b>显存 6GB</b><div class="meter"><i></i></div><small>自己跑：带不动</small></div>
@@ -163,6 +175,12 @@
       <button class="btn ghost" id="f-kill">⚡ 拔掉一台</button>
       <button class="btn ghost" id="f-reset">重置</button>
       <span id="f-log">点“批量提交”，看任务怎么自己找空闲的机器。</span>
+    </div>
+    <div class="game card" id="r-game" hidden><canvas id="pk"></canvas><div class="pk-top"><b>你来当调度员</b><span>点画面投放任务：落进空闲的显卡 +10，落进“忙”的 −5</span><em id="pk-score">0 分</em></div><div class="pk-bk" id="pk-bk"></div></div>
+    <div class="card barcard" id="r-chart" hidden>
+      <b>视频越长，耗时涨得越快</b>
+      <div class="bars"><div><span>5 秒</span><i data-w="15"></i><b>4 分钟</b></div><div><span>10 秒</span><i data-w="46"></i><b>12 分钟</b></div><div><span>15 秒</span><i data-w="100"></i><b>26 分钟</b></div></div>
+      <p class="fine">一张 16G 显卡、720p 实测。所以镜头按 5 秒一条来生成。</p>
     </div>
 
   </div>
@@ -242,7 +260,8 @@
     <p class="kicker">作品</p>
     <h2>最后长什么样</h2>
     
-    <div class="mq" id="mq"></div>
+    <div class="reel-wrap"><div class="reel" id="reel"></div></div>
+    <p class="fine center">拖动旋转 · 点击放大</p>
   </div>
 </section>
 
